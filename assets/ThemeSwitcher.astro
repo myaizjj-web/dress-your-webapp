@@ -1,0 +1,83 @@
+---
+/*
+  ThemeSwitcher · 运行时换装切换器（Astro 个人网站用）
+  放到 src/components/，在 index.astro 的 <body> 里引入一次（建议放在最后）。
+  原理：点选风格 → 设置 <html data-theme="slug"> 并存 localStorage，纯 CSS 变量切换，不跳页不刷新。
+
+  每新增一套风格，往下面 OUTFITS 数组追加一项即可（slug 要和 themes.css 里的 [data-theme="slug"] 对应）。
+  第一项固定是 default（站点原本的样子）。
+*/
+const OUTFITS = [
+  { slug: "default", label: "原版", accent: "#111111" },
+  // { slug: "magazine", label: "杂志风", accent: "#c2410c" },
+];
+---
+
+<div id="ocs-root" aria-hidden="false">
+  <button id="ocs-toggle" type="button" aria-label="切换风格" title="换装">👕</button>
+  <div id="ocs-panel" hidden>
+    <div class="ocs-title">换装 · 选择风格</div>
+    <div class="ocs-list">
+      {OUTFITS.map((o) => (
+        <button class="ocs-item" type="button" data-slug={o.slug}>
+          <span class="ocs-swatch" style={`background:${o.accent}`}></span>
+          <span>{o.label}</span>
+        </button>
+      ))}
+    </div>
+  </div>
+</div>
+
+<style>
+  #ocs-root { position: fixed; right: 18px; bottom: 18px; z-index: 2147483000;
+    font-family: ui-sans-serif, system-ui, "Noto Sans SC", sans-serif; }
+  #ocs-toggle { width: 48px; height: 48px; border-radius: 50%; border: none; cursor: pointer;
+    font-size: 22px; line-height: 1; background: #111827; color: #fff;
+    box-shadow: 0 6px 20px rgba(0,0,0,.35); transition: transform .15s ease; }
+  #ocs-toggle:hover { transform: scale(1.08); }
+  #ocs-panel { position: absolute; right: 0; bottom: 60px; width: 220px; padding: 12px;
+    background: #fff; color: #111827; border-radius: 14px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.28); border: 1px solid rgba(0,0,0,.08); }
+  .ocs-title { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+    color: #6b7280; margin: 2px 4px 10px; }
+  .ocs-list { display: flex; flex-direction: column; gap: 6px; }
+  .ocs-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px;
+    border-radius: 10px; border: 1px solid transparent; background: #f3f4f6; color: #111827;
+    cursor: pointer; text-align: left; font-size: 14px; font-weight: 500; transition: background .12s ease; }
+  .ocs-item:hover { background: #e5e7eb; }
+  .ocs-item[aria-current="true"] { border-color: #111827; background: #fff; font-weight: 700; }
+  .ocs-swatch { width: 16px; height: 16px; border-radius: 5px; flex: 0 0 auto;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+  @media (max-width: 600px) { #ocs-panel { width: 200px; } }
+</style>
+
+<script>
+  const root = document.getElementById("ocs-root");
+  const toggle = document.getElementById("ocs-toggle");
+  const panel = document.getElementById("ocs-panel");
+  const items = Array.from(document.querySelectorAll(".ocs-item"));
+
+  function apply(slug) {
+    if (slug && slug !== "default") document.documentElement.setAttribute("data-theme", slug);
+    else document.documentElement.removeAttribute("data-theme");
+    items.forEach((b) =>
+      b.setAttribute("aria-current", b.dataset.slug === (slug || "default") ? "true" : "false")
+    );
+  }
+
+  // 同步当前状态（pre-paint 脚本可能已设好 data-theme）
+  apply(document.documentElement.getAttribute("data-theme") || "default");
+
+  toggle.addEventListener("click", () => (panel.hidden = !panel.hidden));
+  document.addEventListener("click", (e) => {
+    if (!root.contains(e.target)) panel.hidden = true;
+  });
+  items.forEach((b) =>
+    b.addEventListener("click", () => {
+      const slug = b.dataset.slug;
+      try { localStorage.setItem("persona-outfit", slug); } catch {}
+      apply(slug);
+      panel.hidden = true;
+    })
+  );
+</script>

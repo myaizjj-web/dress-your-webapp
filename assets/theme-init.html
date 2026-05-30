@@ -1,0 +1,12 @@
+<!--
+  防闪烁 pre-paint 脚本。粘到 src/pages/index.astro 的 <head> 里、样式表加载之前。
+  作用：首屏渲染前就把上次选的风格写到 <html data-theme>，避免先闪一下原版再切换。
+-->
+<script is:inline>
+  (function () {
+    try {
+      var s = localStorage.getItem("persona-outfit");
+      if (s && s !== "default") document.documentElement.setAttribute("data-theme", s);
+    } catch (e) {}
+  })();
+</script>
